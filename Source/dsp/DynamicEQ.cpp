@@ -80,12 +80,17 @@ int DynamicEQ::getLatencySamples (bool linearPhaseMode) const noexcept
     return linearPhaseMode ? LinearPhaseEngine::latency : 0;
 }
 
-float DynamicEQ::getBandGainReduction (int band) const noexcept
+float DynamicEQ::getBandDynamicGain (int band) const noexcept
 {
     if (juce::isPositiveAndBelow (band, kNumBands))
-        return bands[(size_t) band].getMaximumGainReductionDb();
+        return bands[(size_t) band].getDisplayDynamicGainDb();
 
     return 0.0f;
+}
+
+float DynamicEQ::getBandGainReduction (int band) const noexcept
+{
+    return std::abs (getBandDynamicGain (band));
 }
 
 void DynamicEQ::convertToMidSide (const juce::AudioBuffer<float>& source, int numSamples)
@@ -162,6 +167,9 @@ void DynamicEQ::processLinearPhase (int numSamples) noexcept
                                     linearOutputMid.data(),
                                     linearOutputSide.data(),
                                     bands);
+
+            for (auto& band : bands)
+                band.updateDisplayGain();
 
             linearInputCount = 0;
             linearOutputPosition = 0;

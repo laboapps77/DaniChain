@@ -192,6 +192,11 @@ void DynamicEQAudioProcessor::getSpectrum (bool output, float* destination, int 
 
 float DynamicEQAudioProcessor::getBandDynamicGain (int band) const
 {
+    return eq.getBandDynamicGain (band);
+}
+
+float DynamicEQAudioProcessor::getBandGainReduction (int band) const
+{
     return eq.getBandGainReduction (band);
 }
 

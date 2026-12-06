@@ -5,6 +5,8 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include <atomic>
+
 class BandProcessor
 {
 public:
@@ -22,6 +24,17 @@ public:
     float getDynamicGainDb (int channel) const noexcept;
     float getMaximumGainReductionDb() const noexcept;
 
+    // Signed current dynamic gain that the UI should display. Updated from the
+    // audio thread; safe to read from the message thread.
+    float getDisplayDynamicGainDb() const noexcept
+    {
+        return displayGainDb.load (std::memory_order_relaxed);
+    }
+
+    // Recomputes the UI value. Call after processing a linear-phase hop, where
+    // updateCoefficients() is not involved.
+    void updateDisplayGain() noexcept;
+
     BiquadCoefficients getCoefficientsForResponse (int channel, float dynamicGainDb) const noexcept;
 
 private:
@@ -31,6 +44,7 @@ private:
     void updateDetectorCoefficients() noexcept;
     float getDetectionValue (int channel) const noexcept;
     float getAmountAboveThreshold (float levelDb) const noexcept;
+    float combineChannelGains (float midGainDb, float sideGainDb) const noexcept;
     bool includesMid() const noexcept;
     bool includesSide() const noexcept;
     void resetFilterStates();
@@ -58,4 +72,6 @@ private:
 
     float dynamicGainMidDb = 0.0f;
     float dynamicGainSideDb = 0.0f;
+
+    std::atomic<float> displayGainDb { 0.0f };
 };

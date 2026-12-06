@@ -19,6 +19,10 @@ Aquesta primera versió inclou:
 - Presets/estat del plugin via `AudioProcessorValueTreeState`.
 - Format VST3 + aplicació Standalone per provar.
 - Mode de fase mínima i mode de fase lineal (FIR amb latència compensada).
+- Visualització en directe de la compressió: corba "live", zona de rang,
+  indicador de reducció de guany i medidor GR per banda.
+- Controls dinàmics interactius damunt de la corba: llindar, rang, atac i
+  release.
 
 ## Important sobre el mode lineal
 
@@ -98,6 +102,36 @@ També trobaràs el plugin dins de `build/` (o `build-vs/`) a
 2. Carrega **DynaEQ** en una pista.
 3. Fes doble clic a la corba per afegir bandes.
 4. Activa **DYNAMIC** a la banda seleccionada i ajusta llindar/rang.
+
+### Controls dinàmics damunt de la corba
+
+Quan una banda és dinàmica, la corba mostra informació en directe:
+
+- **Corba LIVE (taronja):** la resposta real instantània, que es mou amb la
+  reducció de guany. L'àrea entre la corba objectiu i la corba live s'omple
+  per veure quanta compressió s'està aplicant.
+- **Zona de rang:** una càpsula vertical amb fletxes entre el guany estàtic i el
+  màxim dinàmic. El punt de dalt/baix és el màxim de rang.
+- **Punt live:** el cercle taronja sobre la banda indica la reducció de guany
+  actual.
+- **Línia de llindar:** línia discontínua horitzontal amb l'etiqueta `THR`.
+- **Mini-panell DYNAMIC:** apareix al costat de la banda seleccionada amb
+  `THR`, `RNG`, `ATK` i `REL`.
+
+Com interactuar-hi:
+
+- Arrossega el **node** per moure freqüència i guany.
+- Arrossega el **punt de rang** (a sobre/baix del node) per canviar el rang
+  dinàmic.
+- Arrossega la **línia de llindar** (o la cel·la `THR` del mini-panell) per
+  ajustar el llindar.
+- Arrossega verticalment les cel·les `RNG`, `ATK` o `REL` per ajustar cada
+  paràmetre; la roda sobre el node continua canviant la Q.
+- El medidor **GR** del panell de banda mostra la reducció actual amb signe:
+  taronja per a atenuació, verd per a reforç.
+
+El mode dinàmic només s'aplica a filtres de guany (bell, low shelf i high
+shelf), igual que als EQ dinàmics habituals.
 
 També pots executar l'aplicació Standalone que genera el build.
 

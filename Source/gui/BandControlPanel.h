@@ -7,7 +7,8 @@
 
 class DynamicEQAudioProcessor;
 
-class BandControlPanel final : public juce::Component
+class BandControlPanel final : public juce::Component,
+                               private juce::Timer
 {
 public:
     explicit BandControlPanel (DynamicEQAudioProcessor& processorToUse);
@@ -19,6 +20,7 @@ public:
     void resized() override;
 
 private:
+    void timerCallback() override;
     void configureSlider (juce::Slider& slider,
                           juce::Label& label,
                           const juce::String& labelText,
@@ -50,6 +52,9 @@ private:
     juce::Slider rangeSlider;
     juce::Slider attackSlider;
     juce::Slider releaseSlider;
+
+    juce::Rectangle<int> gainReductionArea;
+    float shownGainDb = 0.0f;
 
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;

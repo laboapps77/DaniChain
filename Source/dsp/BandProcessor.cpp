@@ -35,6 +35,7 @@ void BandProcessor::reset()
     dynamicGainMidDb = 0.0f;
     dynamicGainSideDb = 0.0f;
     controlCounter = 0;
+    displayGainDb.store (0.0f, std::memory_order_relaxed);
 
     updateCoefficients();
     updateDetectorCoefficients();
@@ -57,6 +58,9 @@ void BandProcessor::setSettings (const BandSettings& newSettings)
 
     envelopeMid.setTimes (settings.attackMs, settings.releaseMs);
     envelopeSide.setTimes (settings.attackMs, settings.releaseMs);
+
+    if (! settings.dynamic || ! isGainFilterType (settings.type))
+        displayGainDb.store (0.0f, std::memory_order_relaxed);
 
     if (typeChanged || channelChanged || enabledChanged)
     {
@@ -142,8 +146,30 @@ float BandProcessor::getDynamicGainDb (int channel) const noexcept
 
 float BandProcessor::getMaximumGainReductionDb() const noexcept
 {
-    return std::max (std::abs (getDynamicGainDb (0)),
-                     std::abs (getDynamicGainDb (1)));
+    return std::abs (displayGainDb.load (std::memory_order_relaxed));
+}
+
+void BandProcessor::updateDisplayGain() noexcept
+{
+    if (! settings.enabled || ! settings.dynamic || ! isGainFilterType (settings.type))
+    {
+        displayGainDb.store (0.0f, std::memory_order_relaxed);
+        return;
+    }
+
+    displayGainDb.store (combineChannelGains (getDynamicGainDb (0), getDynamicGainDb (1)),
+                         std::memory_order_relaxed);
+}
+
+float BandProcessor::combineChannelGains (float midGainDb, float sideGainDb) const noexcept
+{
+    if (settings.channelMode == ChannelMode::mid)
+        return midGainDb;
+
+    if (settings.channelMode == ChannelMode::side)
+        return sideGainDb;
+
+    return std::abs (sideGainDb) > std::abs (midGainDb) ? sideGainDb : midGainDb;
 }
 
 BiquadCoefficients BandProcessor::getCoefficientsForResponse (int channel, float dynamicGainDb) const noexcept
@@ -173,6 +199,8 @@ void BandProcessor::updateCoefficients() noexcept
 
     dynamicGainMidDb = getDynamicGainDb (0);
     dynamicGainSideDb = getDynamicGainDb (1);
+    displayGainDb.store (combineChannelGains (dynamicGainMidDb, dynamicGainSideDb),
+                         std::memory_order_relaxed);
 
     const auto midGain = isGainFilterType (settings.type)
                             ? gain + dynamicGainMidDb

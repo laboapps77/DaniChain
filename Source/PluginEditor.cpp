@@ -1,5 +1,7 @@
 #include "PluginEditor.h"
 
+#include <cmath>
+
 namespace
 {
 const juce::Colour appBackground { 0xff0b0d11 };
@@ -7,6 +9,8 @@ const juce::Colour headerBackground { 0xff12161d };
 const juce::Colour borderColour { 0xff252b35 };
 const juce::Colour textColour { 0xff9aa6b6 };
 const juce::Colour accentColour { 0xff6ee7f9 };
+const juce::Colour cutColour { 0xffffb86b };
+const juce::Colour boostColour { 0xff5ee6a8 };
 }
 
 DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProcessor& processorToUse)
@@ -183,12 +187,13 @@ void DynamicEQAudioProcessorEditor::timerCallback()
 {
     const auto band = curve.getSelectedBand();
     const auto gain = processor.getBandDynamicGain (band);
+    const auto active = std::abs (gain) > 0.05f;
 
-    if (gain > 0.01f)
-        gainReductionLabel.setText ("BAND " + juce::String (band + 1)
-                                       + "   GR " + juce::String (gain, 1) + " dB",
-                                   juce::dontSendNotification);
-    else
-        gainReductionLabel.setText ("BAND " + juce::String (band + 1) + "   GR 0.0 dB",
-                                   juce::dontSendNotification);
+    gainReductionLabel.setColour (juce::Label::textColourId,
+                                  ! active ? textColour
+                                  : gain < 0.0f ? cutColour
+                                                : boostColour);
+    gainReductionLabel.setText ("BAND " + juce::String (band + 1)
+                                   + "   GR " + juce::String (gain, 1) + " dB",
+                                juce::dontSendNotification);
 }

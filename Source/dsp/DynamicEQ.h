@@ -21,6 +21,7 @@ public:
     void process (juce::AudioBuffer<float>& buffer, bool linearPhase);
 
     int getLatencySamples (bool linearPhase) const noexcept;
+    float getBandDynamicGain (int band) const noexcept;
     float getBandGainReduction (int band) const noexcept;
 
 private:

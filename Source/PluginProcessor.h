@@ -48,6 +48,7 @@ public:
 
     void getSpectrum (bool output, float* destination, int destinationSize) const;
     float getBandDynamicGain (int band) const;
+    float getBandGainReduction (int band) const;
 
 private:
     struct BandParameterPointers

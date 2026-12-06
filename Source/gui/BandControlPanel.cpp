@@ -2,6 +2,8 @@
 
 #include "PluginProcessor.h"
 
+#include <cmath>
+
 namespace
 {
 juce::Colour panelColour { 0xff12161d };
@@ -52,6 +54,7 @@ BandControlPanel::BandControlPanel (DynamicEQAudioProcessor& processorToUse)
     configureSlider (releaseSlider, releaseLabel, "RELEASE", "ms");
 
     setBand (0);
+    startTimerHz (24);
 }
 
 void BandControlPanel::setBand (int band)
@@ -71,6 +74,47 @@ void BandControlPanel::paint (juce::Graphics& g)
 
     g.setColour (borderColour);
     g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 10.0f, 1.0f);
+
+    if (gainReductionArea.isEmpty())
+        return;
+
+    auto area = gainReductionArea.toFloat();
+
+    g.setColour (textColour);
+    g.setFont (juce::Font (juce::FontOptions (9.0f, juce::Font::bold)));
+    g.drawText ("GR", area.removeFromLeft (20.0f), juce::Justification::centredLeft, false);
+
+    auto valueArea = area.removeFromRight (66.0f);
+    auto bar = area.reduced (0.0f, area.getHeight() * 0.30f);
+
+    if (bar.getWidth() > 2.0f)
+    {
+        g.setColour (juce::Colour (0xff0b0f15));
+        g.fillRoundedRectangle (bar, 3.0f);
+        g.setColour (borderColour);
+        g.drawRoundedRectangle (bar, 3.0f, 1.0f);
+
+        const auto settings = processor.getBandSettings (currentBand);
+        const auto range = juce::jmax (0.5f, std::abs (settings.rangeDb));
+        const auto amount = juce::jlimit (0.0f, 1.0f, std::abs (shownGainDb) / range);
+
+        if (amount > 0.005f)
+        {
+            const auto colour = shownGainDb < 0.0f ? juce::Colour (0xffffb86b)
+                                                   : juce::Colour (0xff5ee6a8);
+            g.setColour (colour.withAlpha (0.85f));
+            g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * amount), 3.0f);
+        }
+    }
+
+    g.setColour (std::abs (shownGainDb) < 0.05f ? textColour
+                 : shownGainDb < 0.0f           ? juce::Colour (0xffffb86b)
+                                                : juce::Colour (0xff5ee6a8));
+    g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    g.drawText (juce::String (shownGainDb, 1) + " dB",
+                valueArea,
+                juce::Justification::centredRight,
+                false);
 }
 
 void BandControlPanel::resized()
@@ -83,6 +127,8 @@ void BandControlPanel::resized()
     typeBox.setBounds (top.removeFromLeft (150).reduced (2, 1));
     channelBox.setBounds (top.removeFromLeft (125).reduced (2, 1));
     dynamicButton.setBounds (top.removeFromLeft (112).reduced (2, 2));
+
+    gainReductionArea = top.reduced (8, 4);
 
     area.removeFromTop (6);
 
@@ -166,7 +212,11 @@ void BandControlPanel::rebuildAttachments()
 
 void BandControlPanel::updateControlStates()
 {
-    const auto dynamicEnabled = dynamicButton.getToggleState();
+    const auto type = typeBox.getSelectedItemIndex();
+    const auto gainEnabled = type == 0 || type == 1 || type == 2;
+    const auto dynamicEnabled = gainEnabled && dynamicButton.getToggleState();
+
+    dynamicButton.setEnabled (gainEnabled);
 
     thresholdSlider.setEnabled (dynamicEnabled);
     rangeSlider.setEnabled (dynamicEnabled);
@@ -178,9 +228,19 @@ void BandControlPanel::updateControlStates()
     attackLabel.setEnabled (dynamicEnabled);
     releaseLabel.setEnabled (dynamicEnabled);
 
-    const auto type = typeBox.getSelectedItemIndex();
-    const auto gainEnabled = type == 0 || type == 1 || type == 2;
-
     gainSlider.setEnabled (gainEnabled);
     gainLabel.setEnabled (gainEnabled);
+}
+
+void BandControlPanel::timerCallback()
+{
+    const auto gain = processor.getBandDynamicGain (currentBand);
+
+    if (std::abs (gain - shownGainDb) > 0.03f)
+    {
+        shownGainDb = gain;
+
+        if (! gainReductionArea.isEmpty())
+            repaint (gainReductionArea);
+    }
 }

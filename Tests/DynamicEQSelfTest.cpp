@@ -176,7 +176,13 @@ void testDynamicBand()
     check (result.gainDb > -15.0,
            "dynamic: dynamic range does not overshoot");
 
-    std::printf ("      dynamic gain: %.2f dB\n", result.gainDb);
+    const auto liveGain = eq.getBandDynamicGain (0);
+    check (liveGain < -8.0f,
+           "dynamic: live gain exposed to the UI is negative when cutting");
+    check (liveGain > -15.0f,
+           "dynamic: live gain exposed to the UI matches the dynamic range");
+
+    std::printf ("      dynamic gain: %.2f dB (live %.2f dB)\n", result.gainDb, liveGain);
 }
 
 void testLinearPhaseLatency()
