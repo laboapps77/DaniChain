@@ -1,0 +1,194 @@
+#include "PluginEditor.h"
+
+namespace
+{
+const juce::Colour appBackground { 0xff0b0d11 };
+const juce::Colour headerBackground { 0xff12161d };
+const juce::Colour borderColour { 0xff252b35 };
+const juce::Colour textColour { 0xff9aa6b6 };
+const juce::Colour accentColour { 0xff6ee7f9 };
+}
+
+DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProcessor& processorToUse)
+    : AudioProcessorEditor (&processorToUse),
+      processor (processorToUse),
+      curve (processorToUse),
+      bandPanel (processorToUse)
+{
+    setLookAndFeel (nullptr);
+    setOpaque (true);
+
+    addAndMakeVisible (curve);
+    addAndMakeVisible (bandPanel);
+
+    curve.onBandSelected = [this] (int band)
+    {
+        bandPanel.setBand (band);
+        timerCallback();
+    };
+
+    configureHeaderControls();
+
+    bypassAttachment = std::make_unique<ButtonAttachment> (processor.parameters, "bypass", bypassButton);
+    phaseModeAttachment = std::make_unique<ComboBoxAttachment> (processor.parameters, "phase_mode", phaseModeBox);
+    outputGainAttachment = std::make_unique<SliderAttachment> (processor.parameters, "output_gain", outputGainSlider);
+    mixAttachment = std::make_unique<SliderAttachment> (processor.parameters, "mix", mixSlider);
+
+    bandPanel.setBand (curve.getSelectedBand());
+
+    setResizable (true, true);
+    setResizeLimits (900, 580, 2000, 1400);
+    setSize (1180, 740);
+
+    startTimerHz (24);
+}
+
+DynamicEQAudioProcessorEditor::~DynamicEQAudioProcessorEditor()
+{
+    stopTimer();
+    setLookAndFeel (nullptr);
+}
+
+void DynamicEQAudioProcessorEditor::configureHeaderControls()
+{
+    titleLabel.setText ("DynaEQ", juce::dontSendNotification);
+    titleLabel.setFont (juce::Font (juce::FontOptions (26.0f, juce::Font::bold)));
+    titleLabel.setColour (juce::Label::textColourId, juce::Colours::white);
+    titleLabel.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (titleLabel);
+
+    subtitleLabel.setText ("24-band dynamic equalizer  -  M/S  -  linear phase",
+                           juce::dontSendNotification);
+    subtitleLabel.setFont (juce::Font (juce::FontOptions (11.0f)));
+    subtitleLabel.setColour (juce::Label::textColourId, textColour);
+    subtitleLabel.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (subtitleLabel);
+
+    bypassButton.setColour (juce::ToggleButton::textColourId, textColour);
+    bypassButton.setColour (juce::ToggleButton::tickColourId, accentColour);
+    bypassButton.setColour (juce::ToggleButton::tickDisabledColourId, borderColour);
+    addAndMakeVisible (bypassButton);
+
+    phaseModeBox.addItemList ({ "Minimum Phase", "Linear Phase" }, 1);
+    phaseModeBox.setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff0d1117));
+    phaseModeBox.setColour (juce::ComboBox::outlineColourId, borderColour);
+    phaseModeBox.setColour (juce::ComboBox::textColourId, textColour);
+    phaseModeBox.setColour (juce::ComboBox::arrowColourId, accentColour);
+    addAndMakeVisible (phaseModeBox);
+
+    phaseModeLabel.setText ("PHASE", juce::dontSendNotification);
+    phaseModeLabel.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    phaseModeLabel.setColour (juce::Label::textColourId, textColour);
+    phaseModeLabel.setJustificationType (juce::Justification::centred);
+    addAndMakeVisible (phaseModeLabel);
+
+    auto configureHeaderSlider = [this] (juce::Slider& slider, juce::Label& label, const juce::String& text)
+    {
+        slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 68, 16);
+        slider.setColour (juce::Slider::rotarySliderFillColourId, accentColour);
+        slider.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colour (0xff303846));
+        slider.setColour (juce::Slider::thumbColourId, juce::Colours::white);
+        slider.setColour (juce::Slider::textBoxTextColourId, textColour);
+        slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+        slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        addAndMakeVisible (slider);
+
+        label.setText (text, juce::dontSendNotification);
+        label.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+        label.setColour (juce::Label::textColourId, textColour);
+        label.setJustificationType (juce::Justification::centred);
+        addAndMakeVisible (label);
+    };
+
+    configureHeaderSlider (outputGainSlider, outputGainLabel, "OUTPUT");
+    configureHeaderSlider (mixSlider, mixLabel, "MIX");
+
+    outputGainSlider.setTextValueSuffix (" dB");
+    mixSlider.setTextValueSuffix (" %");
+
+    gainReductionLabel.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    gainReductionLabel.setColour (juce::Label::textColourId, accentColour);
+    gainReductionLabel.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (gainReductionLabel);
+}
+
+void DynamicEQAudioProcessorEditor::paint (juce::Graphics& g)
+{
+    juce::ColourGradient gradient (juce::Colour (0xff10141b), 0.0f, 0.0f,
+                                   appBackground, 0.0f, (float) getHeight(), false);
+    g.setGradientFill (gradient);
+    g.fillAll();
+
+    auto header = getLocalBounds().reduced (14).removeFromTop (82).toFloat();
+
+    g.setColour (headerBackground);
+    g.fillRoundedRectangle (header, 10.0f);
+
+    g.setColour (borderColour);
+    g.drawRoundedRectangle (header.reduced (0.5f), 10.0f, 1.0f);
+
+    g.setColour (accentColour.withAlpha (0.18f));
+    g.drawHorizontalLine ((int) (header.getBottom() - 1.0f),
+                          header.getX() + 10.0f,
+                          header.getRight() - 10.0f);
+}
+
+void DynamicEQAudioProcessorEditor::resized()
+{
+    auto bounds = getLocalBounds().reduced (14);
+
+    auto header = bounds.removeFromTop (82);
+    auto headerContent = header.reduced (14, 8);
+
+    auto titleBlock = headerContent.removeFromLeft (juce::jmin (340, headerContent.getWidth() / 2));
+    titleLabel.setBounds (titleBlock.removeFromTop (34));
+    subtitleLabel.setBounds (titleBlock.removeFromTop (18));
+
+    auto right = headerContent;
+
+    gainReductionLabel.setBounds (right.removeFromRight (120));
+    right.removeFromRight (8);
+
+    auto mixCell = right.removeFromRight (86);
+    mixLabel.setBounds (mixCell.removeFromTop (14));
+    mixSlider.setBounds (mixCell);
+
+    right.removeFromRight (4);
+
+    auto outputCell = right.removeFromRight (86);
+    outputGainLabel.setBounds (outputCell.removeFromTop (14));
+    outputGainSlider.setBounds (outputCell);
+
+    right.removeFromRight (8);
+
+    auto phaseCell = right.removeFromRight (174);
+    phaseModeLabel.setBounds (phaseCell.removeFromTop (14));
+    phaseModeBox.setBounds (phaseCell.reduced (0, 12).removeFromTop (26));
+
+    right.removeFromRight (8);
+
+    bypassButton.setBounds (right.removeFromRight (96).withSizeKeepingCentre (96, 26));
+
+    bounds.removeFromTop (10);
+
+    bandPanel.setBounds (bounds.removeFromTop (150));
+
+    bounds.removeFromTop (10);
+
+    curve.setBounds (bounds);
+}
+
+void DynamicEQAudioProcessorEditor::timerCallback()
+{
+    const auto band = curve.getSelectedBand();
+    const auto gain = processor.getBandDynamicGain (band);
+
+    if (gain > 0.01f)
+        gainReductionLabel.setText ("BAND " + juce::String (band + 1)
+                                       + "   GR " + juce::String (gain, 1) + " dB",
+                                   juce::dontSendNotification);
+    else
+        gainReductionLabel.setText ("BAND " + juce::String (band + 1) + "   GR 0.0 dB",
+                                   juce::dontSendNotification);
+}

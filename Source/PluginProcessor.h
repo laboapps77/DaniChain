@@ -1,0 +1,96 @@
+#pragma once
+
+#include "dsp/DynamicEQ.h"
+#include "dsp/SpectrumAnalyzer.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
+
+#include <array>
+#include <atomic>
+
+class DynamicEQAudioProcessor final : public juce::AudioProcessor
+{
+public:
+    DynamicEQAudioProcessor();
+    ~DynamicEQAudioProcessor() override;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+    void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override;
+
+    const juce::String getName() const override;
+    bool acceptsMidi() const override;
+    bool producesMidi() const override;
+    bool isMidiEffect() const override;
+    double getTailLengthSeconds() const override;
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
+    void changeProgramName (int index, const juce::String& newName) override;
+
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState parameters;
+
+    juce::String getBandParamID (int band, const juce::String& parameterName) const;
+    BandSettings getBandSettings (int band) const;
+    void setBandParameterValue (int band, const juce::String& parameterName, float realValue);
+    void beginBandParameterGesture (int band, const juce::String& parameterName);
+    void endBandParameterGesture (int band, const juce::String& parameterName);
+
+    void getSpectrum (bool output, float* destination, int destinationSize) const;
+    float getBandDynamicGain (int band) const;
+
+private:
+    struct BandParameterPointers
+    {
+        std::atomic<float>* enabled = nullptr;
+        std::atomic<float>* type = nullptr;
+        std::atomic<float>* frequency = nullptr;
+        std::atomic<float>* gain = nullptr;
+        std::atomic<float>* q = nullptr;
+        std::atomic<float>* channel = nullptr;
+        std::atomic<float>* dynamic = nullptr;
+        std::atomic<float>* threshold = nullptr;
+        std::atomic<float>* range = nullptr;
+        std::atomic<float>* attack = nullptr;
+        std::atomic<float>* release = nullptr;
+    };
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    void cacheParameterPointers();
+    void updateBandSettingsFromParameters();
+
+    std::array<BandParameterPointers, kNumBands> bandParameterPointers;
+
+    std::atomic<float>* outputGainParameter = nullptr;
+    std::atomic<float>* mixParameter = nullptr;
+    std::atomic<float>* phaseModeParameter = nullptr;
+    std::atomic<float>* bypassParameter = nullptr;
+
+    static constexpr int dryDelaySamples = LinearPhaseEngine::latency;
+
+    DynamicEQ eq;
+    SpectrumAnalyzer inputAnalyzer;
+    SpectrumAnalyzer outputAnalyzer;
+
+    juce::AudioBuffer<float> dryBuffer;
+    juce::AudioBuffer<float> dryDelayBuffer;
+    int dryDelayWritePosition = 0;
+    juce::SmoothedValue<float> outputGainSmoothed;
+    juce::SmoothedValue<float> mixSmoothed;
+
+    double currentSampleRate = 44100.0;
+    bool wasLinearPhase = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DynamicEQAudioProcessor)
+};

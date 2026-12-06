@@ -1,0 +1,57 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset windows-release
+
+      - name: Build
+        run: cmake --build --preset windows-release
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: DynaEQ-windows-vst3
+          path: build/windows-release/DynaEQ_artefacts/Release/VST3/DynaEQ.vst3
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake git pkg-config \
+            libx11-dev libx11-xcb-dev libxext-dev libxcomposite-dev \
+            libxcursor-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libxcb-util-dev libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+            libfreetype6-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev
+
+      - name: Configure
+        run: cmake --preset linux-release
+
+      - name: Build
+        run: cmake --build --preset linux-release --parallel
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: DynaEQ-linux-vst3
+          path: build/linux-release/DynaEQ_artefacts/Release/VST3/DynaEQ.vst3
+          if-no-files-found: error

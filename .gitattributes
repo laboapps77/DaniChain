@@ -1,0 +1,8 @@
+# Normalize text files to LF in the repository, independent of the OS.
+* text=auto eol=lf
+
+# Keep binary files untouched.
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary

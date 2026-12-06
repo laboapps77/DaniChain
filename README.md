@@ -1,0 +1,123 @@
+# DynaEQ
+
+Equalitzador multibanda dinàmic per a Windows i Linux, inspirat en els EQ
+moderns tipus FabFilter Pro-Q. **No està afiliat a FabFilter** i no copia la
+seva marca ni la seva interfície.
+
+## Estat
+
+Aquesta primera versió inclou:
+
+- 24 bandes.
+- Tipus de filtre: campana, low shelf, high shelf, low cut, high cut, notch i
+  band-pass.
+- Processament estèreo i mid/side per banda.
+- Mode dinàmic per banda: llindar, rang, atac i release.
+- Analitzador d'espectre d'entrada i sortida.
+- Corba interactiva: arrossegar nodes, doble clic per afegir una banda, roda per
+  canviar la Q.
+- Presets/estat del plugin via `AudioProcessorValueTreeState`.
+- Format VST3 + aplicació Standalone per provar.
+- Mode de fase mínima i mode de fase lineal (FIR amb latència compensada).
+
+## Important sobre el mode lineal
+
+El mode de fase lineal té una latència de **512 mostres** i s'actualitza a
+control rate. És adequat per a equalització, però no és el lloc ideal per
+automatitzar canvis molt ràpids. El senyal dry (mix i bypass) també es retarda
+perquè quedi alineat amb el senyal processat. El mode de fase mínima no té
+latència afegida.
+
+En canviar entre fase mínima i lineal, el plugin reinicia el motor de fase
+lineal; el host pot fer un petit glitch mentre es reajusta la compensació de
+latència. És normal en canviar de mode en reproducció.
+
+## Requisits
+
+### Windows
+
+- Visual Studio 2022/2026 amb el workload **Desktop development with C++**.
+- CMake 3.22 o superior.
+- Git.
+- Opcionalment Ninja.
+
+### Linux (Ubuntu/Debian)
+
+```bash
+sudo apt update
+sudo apt install -y build-essential cmake git pkg-config \
+    libx11-dev libx11-xcb-dev libxext-dev libxcomposite-dev \
+    libxcursor-dev libxinerama-dev libxrandr-dev libxrender-dev \
+    libxcb-util-dev libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+    libfreetype6-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev
+```
+
+## Compilar
+
+El projecte descarrega JUCE 9.0.6 automàticament amb `FetchContent` (la primera
+configuració necessita connexió a Internet i pot trigar una estona).
+
+Amb els presets inclosos:
+
+```bash
+# Linux
+cmake --preset linux-release
+cmake --build --preset linux-release
+
+# Windows (Visual Studio 2022)
+cmake --preset windows-release
+cmake --build --preset windows-release
+```
+
+O manualment:
+
+```bash
+# Linux
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+
+# Windows
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release
+```
+
+El VST3 es copia automàticament gràcies a `COPY_PLUGIN_AFTER_BUILD`:
+
+- **Windows:** a `%LOCALAPPDATA%\Programs\Common\VST3` (no calen permisos
+  d'administrador). Si el teu DAW busca en una altra carpeta, passa
+  `-DDYNAEQ_VST3_COPY_DIR="D:/la/teva/carpeta/VST3"` en configurar.
+- **Linux:** a `~/.vst3`.
+
+També trobaràs el plugin dins de `build/` (o `build-vs/`) a
+`DynaEQ_artefacts/Release/VST3/DynaEQ.vst3`.
+
+## Provar
+
+1. Obre el DAW i escaneja la carpeta VST3.
+2. Carrega **DynaEQ** en una pista.
+3. Fes doble clic a la corba per afegir bandes.
+4. Activa **DYNAMIC** a la banda seleccionada i ajusta llindar/rang.
+
+També pots executar l'aplicació Standalone que genera el build.
+
+## Tests
+
+Hi ha un test offline del nucli DSP (sense DAW ni dispositiu d'àudio). Verifica
+el guany del filtre, el processament M/S, el mode dinàmic i la latència i el
+guany del mode de fase lineal:
+
+```bash
+cmake -S . -B build -DDYNAEQ_BUILD_TESTS=ON
+cmake --build build --config Release --target DynaEQSelfTest
+./build/DynaEQ_artefacts/Release/DynaEQSelfTest      # Windows: ...\Release\DynaEQSelfTest.exe
+```
+
+El test retorna codi 0 si tot passa.
+
+## Llicència
+
+Aquest projecte es distribueix sota **AGPL-3.0-or-later**, d'acord amb la
+llicència open source de JUCE. El text complet és a [`LICENSE.txt`](LICENSE.txt).
+Si vols distribuir una versió tancada/comercial, cal una llicència comercial de
+JUCE o substituir JUCE per una altra base.
