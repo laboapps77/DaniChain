@@ -1,12 +1,15 @@
 // Offline self-test for the DynaEQ DSP core. It does not need a host or an
 // audio device: build with -DDYNAEQ_BUILD_TESTS=ON and run DynaEQSelfTest.
 
+#include "dsp/AnalogColor.h"
+#include "dsp/Compressor.h"
 #include "dsp/DynamicEQ.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <vector>
 
 namespace
@@ -110,6 +113,189 @@ BandSettings makeBand (FilterType type, float frequency, float gainDb, float q)
     settings.q = q;
     settings.channelMode = ChannelMode::stereo;
     return settings;
+}
+
+struct CompressorRenderResult
+{
+    double gainDb = 0.0;
+    bool allFinite = true;
+    float gainReductionDb = 0.0f;
+};
+
+// Renders a 1 kHz stereo sine through the compressor and measures the
+// steady-state level change.
+CompressorRenderResult renderCompressorSine (float amplitude,
+                                             float thresholdDb,
+                                             float ratio,
+                                             float kneeDb,
+                                             CompressorMode mode = CompressorMode::vocal,
+                                             CompressorDetector detector = CompressorDetector::peak)
+{
+    Compressor compressor;
+    compressor.prepare (48000.0, 512);
+
+    CompressorSettings settings;
+    settings.enabled = true;
+    settings.mode = mode;
+    settings.detector = detector;
+    settings.thresholdDb = thresholdDb;
+    settings.ratio = ratio;
+    settings.kneeDb = kneeDb;
+    settings.attackMs = 10.0f;
+    settings.releaseMs = 110.0f;
+    settings.makeupDb = 0.0f;
+    settings.mixPercent = 100.0f;
+    settings.colorEnabled = false;
+    compressor.setSettings (settings);
+
+    juce::AudioBuffer<float> buffer (2, 512);
+
+    constexpr int numSamples = 48000;
+    constexpr int settleSamples = numSamples / 4;
+    const auto increment = 2.0 * juce::MathConstants<double>::pi * 1000.0 / 48000.0;
+
+    double phase = 0.0;
+    double inputSquareSum = 0.0;
+    double outputSquareSum = 0.0;
+    long countedSamples = 0;
+    bool allFinite = true;
+
+    for (int start = 0; start < numSamples; start += 512)
+    {
+        const auto numThisBlock = juce::jmin (512, numSamples - start);
+        const auto counting = start >= settleSamples;
+
+        for (int i = 0; i < numThisBlock; ++i)
+        {
+            const auto value = amplitude * (float) std::sin (phase);
+            phase += increment;
+
+            buffer.setSample (0, i, value);
+            buffer.setSample (1, i, value);
+
+            if (counting)
+                inputSquareSum += (double) value * (double) value;
+        }
+
+        compressor.process (buffer);
+
+        if (counting)
+        {
+            for (int i = 0; i < numThisBlock; ++i)
+            {
+                const auto output = buffer.getSample (0, i);
+                allFinite = allFinite && std::isfinite (output);
+
+                outputSquareSum += (double) output * (double) output;
+                ++countedSamples;
+            }
+        }
+    }
+
+    CompressorRenderResult result;
+    result.allFinite = allFinite;
+    result.gainReductionDb = compressor.getGainReductionDb();
+
+    if (countedSamples > 0)
+    {
+        const auto inputRms = std::sqrt (inputSquareSum / (double) countedSamples);
+        const auto outputRms = std::sqrt (outputSquareSum / (double) countedSamples);
+
+        if (inputRms > 1.0e-12)
+            result.gainDb = 20.0 * std::log10 (outputRms / inputRms);
+    }
+
+    return result;
+}
+
+void testCompressorBelowThreshold()
+{
+    const auto result = renderCompressorSine (0.01f, -12.0f, 4.0f, 0.0f);
+
+    check (result.allFinite, "compressor: output is finite");
+    check (std::abs (result.gainDb) < 0.5,
+           "compressor: below threshold leaves the signal unchanged");
+    check (result.gainReductionDb < 0.1f,
+           "compressor: no gain reduction below threshold");
+
+    std::printf ("      below-threshold gain: %.2f dB\n", result.gainDb);
+}
+
+void testCompressorAboveThreshold()
+{
+    const auto result = renderCompressorSine (0.5f, -20.0f, 4.0f, 0.0f);
+
+    check (result.allFinite, "compressor: compressed output is finite");
+    check (result.gainDb < -6.0,
+           "compressor: loud signal is attenuated");
+    check (result.gainDb > -15.0,
+           "compressor: gain reduction follows the ratio without overshoot");
+    check (result.gainReductionDb > 6.0f,
+           "compressor: gain reduction is exposed to the UI");
+    check (result.gainReductionDb < 14.0f,
+           "compressor: exposed gain reduction matches the ratio");
+
+    std::printf ("      compressed gain: %.2f dB (GR %.2f dB)\n",
+                 result.gainDb, result.gainReductionDb);
+}
+
+void testCompressorModesDiffer()
+{
+    const auto vocal = renderCompressorSine (0.5f, -20.0f, 4.0f, 6.0f, CompressorMode::vocal);
+    const auto drums = renderCompressorSine (0.5f, -20.0f, 4.0f, 6.0f, CompressorMode::drums);
+
+    check (vocal.allFinite && drums.allFinite, "compressor modes: output is finite");
+    check (vocal.gainReductionDb > 1.0f && drums.gainReductionDb > 1.0f,
+           "compressor modes: both modes compress");
+
+    std::printf ("      vocal GR: %.2f dB, drums GR: %.2f dB\n",
+                 vocal.gainReductionDb, drums.gainReductionDb);
+}
+
+void testAnalogColor()
+{
+    juce::AudioBuffer<float> buffer (2, 512);
+    juce::AudioBuffer<float> reference (2, 512);
+
+    for (int i = 0; i < 512; ++i)
+    {
+        const auto value = 0.6f * (float) std::sin (2.0 * juce::MathConstants<double>::pi * 220.0 * i / 48000.0);
+        buffer.setSample (0, i, value);
+        buffer.setSample (1, i, value);
+        reference.setSample (0, i, value);
+        reference.setSample (1, i, value);
+    }
+
+    AnalogColor color;
+    color.prepare (48000.0);
+
+    color.process (buffer, AnalogColorType::tape, 0.0f);
+
+    bool transparent = true;
+
+    for (int i = 0; i < 512; ++i)
+        transparent = transparent && std::abs (buffer.getSample (0, i) - reference.getSample (0, i)) < 1.0e-6f;
+
+    check (transparent, "analog color: 0% amount is transparent");
+
+    color.reset();
+    color.process (buffer, AnalogColorType::tube, 1.0f);
+
+    bool finite = true;
+    float peak = 0.0f;
+
+    for (int i = 0; i < 512; ++i)
+    {
+        const auto value = buffer.getSample (0, i);
+        finite = finite && std::isfinite (value);
+        peak = std::max (peak, std::abs (value));
+    }
+
+    check (finite, "analog color: saturated output is finite");
+    check (peak <= 0.6f + 0.01f,
+           "analog color: saturation does not increase the peak level");
+
+    std::printf ("      color peak: %.4f\n", peak);
 }
 
 void testMinimumPhaseGain()
@@ -280,6 +466,10 @@ int main()
     testMinimumPhaseGain();
     testMidSide();
     testDynamicBand();
+    testCompressorBelowThreshold();
+    testCompressorAboveThreshold();
+    testCompressorModesDiffer();
+    testAnalogColor();
     testLinearPhaseLatency();
     testLinearPhaseGain();
     testLinearPhaseImpulseSymmetry();

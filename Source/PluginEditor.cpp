@@ -17,13 +17,15 @@ DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProc
     : AudioProcessorEditor (&processorToUse),
       processor (processorToUse),
       curve (processorToUse),
-      bandPanel (processorToUse)
+      bandPanel (processorToUse),
+      compressorPanel (processorToUse)
 {
     setLookAndFeel (nullptr);
     setOpaque (true);
 
     addAndMakeVisible (curve);
     addAndMakeVisible (bandPanel);
+    addAndMakeVisible (compressorPanel);
 
     curve.onBandSelected = [this] (int band)
     {
@@ -40,9 +42,12 @@ DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProc
 
     bandPanel.setBand (curve.getSelectedBand());
 
+    configureTabs();
+    setActiveTab (false);
+
     setResizable (true, true);
-    setResizeLimits (900, 580, 2000, 1400);
-    setSize (1180, 740);
+    setResizeLimits (900, 600, 2000, 1400);
+    setSize (1180, 760);
 
     startTimerHz (24);
 }
@@ -61,7 +66,7 @@ void DynamicEQAudioProcessorEditor::configureHeaderControls()
     titleLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (titleLabel);
 
-    subtitleLabel.setText ("24-band dynamic equalizer  -  M/S  -  linear phase",
+    subtitleLabel.setText ("24-band dynamic EQ + compressor  -  M/S  -  linear phase",
                            juce::dontSendNotification);
     subtitleLabel.setFont (juce::Font (juce::FontOptions (11.0f)));
     subtitleLabel.setColour (juce::Label::textColourId, textColour);
@@ -117,6 +122,43 @@ void DynamicEQAudioProcessorEditor::configureHeaderControls()
     addAndMakeVisible (gainReductionLabel);
 }
 
+void DynamicEQAudioProcessorEditor::configureTabs()
+{
+    auto setup = [] (juce::TextButton& button, const juce::String& text)
+    {
+        button.setButtonText (text);
+        button.setClickingTogglesState (false);
+        button.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff0d1117));
+        button.setColour (juce::TextButton::buttonOnColourId, accentColour.withAlpha (0.20f));
+        button.setColour (juce::TextButton::textColourOffId, textColour);
+        button.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+    };
+
+    setup (eqTabButton, "EQ");
+    setup (compressorTabButton, "COMPRESSOR");
+
+    eqTabButton.onClick = [this] { setActiveTab (false); };
+    compressorTabButton.onClick = [this] { setActiveTab (true); };
+
+    addAndMakeVisible (eqTabButton);
+    addAndMakeVisible (compressorTabButton);
+}
+
+void DynamicEQAudioProcessorEditor::setActiveTab (bool showCompressorTab)
+{
+    showCompressor = showCompressorTab;
+
+    curve.setVisible (! showCompressorTab);
+    bandPanel.setVisible (! showCompressorTab);
+    compressorPanel.setVisible (showCompressorTab);
+
+    eqTabButton.setToggleState (! showCompressorTab, juce::dontSendNotification);
+    compressorTabButton.setToggleState (showCompressorTab, juce::dontSendNotification);
+
+    resized();
+    repaint();
+}
+
 void DynamicEQAudioProcessorEditor::paint (juce::Graphics& g)
 {
     juce::ColourGradient gradient (juce::Colour (0xff10141b), 0.0f, 0.0f,
@@ -136,6 +178,15 @@ void DynamicEQAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawHorizontalLine ((int) (header.getBottom() - 1.0f),
                           header.getX() + 10.0f,
                           header.getRight() - 10.0f);
+
+    auto tabs = getLocalBounds().reduced (14);
+    tabs.removeFromTop (82 + 10);
+    auto tabBar = tabs.removeFromTop (34).toFloat();
+
+    g.setColour (headerBackground.withAlpha (0.7f));
+    g.fillRoundedRectangle (tabBar, 8.0f);
+    g.setColour (borderColour);
+    g.drawRoundedRectangle (tabBar.reduced (0.5f), 8.0f, 1.0f);
 }
 
 void DynamicEQAudioProcessorEditor::resized()
@@ -176,15 +227,34 @@ void DynamicEQAudioProcessorEditor::resized()
 
     bounds.removeFromTop (10);
 
-    bandPanel.setBounds (bounds.removeFromTop (150));
+    auto tabs = bounds.removeFromTop (34);
+    eqTabButton.setBounds (tabs.removeFromLeft (96).reduced (2, 2));
+    compressorTabButton.setBounds (tabs.removeFromLeft (140).reduced (2, 2));
 
     bounds.removeFromTop (10);
 
-    curve.setBounds (bounds);
+    auto eqBounds = bounds;
+    bandPanel.setBounds (eqBounds.removeFromTop (150));
+    eqBounds.removeFromTop (10);
+    curve.setBounds (eqBounds);
+
+    compressorPanel.setBounds (bounds);
 }
 
 void DynamicEQAudioProcessorEditor::timerCallback()
 {
+    if (showCompressor)
+    {
+        const auto reduction = processor.getCompressorGainReduction();
+        const auto active = reduction > 0.05f;
+
+        gainReductionLabel.setColour (juce::Label::textColourId,
+                                      active ? cutColour : textColour);
+        gainReductionLabel.setText ("COMP   GR " + juce::String (reduction, 1) + " dB",
+                                    juce::dontSendNotification);
+        return;
+    }
+
     const auto band = curve.getSelectedBand();
     const auto gain = processor.getBandDynamicGain (band);
     const auto active = std::abs (gain) > 0.05f;

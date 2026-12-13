@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Compressor.h"
 #include "dsp/DynamicEQ.h"
 #include "dsp/SpectrumAnalyzer.h"
 
@@ -50,6 +51,11 @@ public:
     float getBandDynamicGain (int band) const;
     float getBandGainReduction (int band) const;
 
+    CompressorSettings getCompressorSettings() const;
+    void applyCompressorModeDefaults (int modeIndex);
+    float getCompressorGainReduction() const;
+    float getCompressorInputLevelDb() const;
+
 private:
     struct BandParameterPointers
     {
@@ -71,7 +77,26 @@ private:
     void cacheParameterPointers();
     void updateBandSettingsFromParameters();
 
+    struct CompressorParameterPointers
+    {
+        std::atomic<float>* enabled = nullptr;
+        std::atomic<float>* mode = nullptr;
+        std::atomic<float>* detector = nullptr;
+        std::atomic<float>* threshold = nullptr;
+        std::atomic<float>* ratio = nullptr;
+        std::atomic<float>* attack = nullptr;
+        std::atomic<float>* release = nullptr;
+        std::atomic<float>* knee = nullptr;
+        std::atomic<float>* makeup = nullptr;
+        std::atomic<float>* mix = nullptr;
+        std::atomic<float>* autoMakeup = nullptr;
+        std::atomic<float>* colorEnabled = nullptr;
+        std::atomic<float>* colorType = nullptr;
+        std::atomic<float>* colorAmount = nullptr;
+    };
+
     std::array<BandParameterPointers, kNumBands> bandParameterPointers;
+    CompressorParameterPointers compressorPointers;
 
     std::atomic<float>* outputGainParameter = nullptr;
     std::atomic<float>* mixParameter = nullptr;
@@ -81,6 +106,7 @@ private:
     static constexpr int dryDelaySamples = LinearPhaseEngine::latency;
 
     DynamicEQ eq;
+    Compressor compressor;
     SpectrumAnalyzer inputAnalyzer;
     SpectrumAnalyzer outputAnalyzer;
 

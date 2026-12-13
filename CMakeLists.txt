@@ -54,12 +54,15 @@ target_sources(DynaEQ
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
+        Source/dsp/AnalogColor.cpp
         Source/dsp/BandProcessor.cpp
+        Source/dsp/Compressor.cpp
         Source/dsp/DynamicEQ.cpp
         Source/dsp/SpectrumAnalyzer.cpp
         Source/dsp/LinearPhaseEngine.cpp
         Source/gui/EQCurveComponent.cpp
         Source/gui/BandControlPanel.cpp
+        Source/gui/CompressorPanel.cpp
 )
 
 target_compile_definitions(DynaEQ
@@ -92,7 +95,9 @@ if (DYNAEQ_BUILD_TESTS)
     target_sources(DynaEQSelfTest
         PRIVATE
             Tests/DynamicEQSelfTest.cpp
+            Source/dsp/AnalogColor.cpp
             Source/dsp/BandProcessor.cpp
+            Source/dsp/Compressor.cpp
             Source/dsp/DynamicEQ.cpp
             Source/dsp/SpectrumAnalyzer.cpp
             Source/dsp/LinearPhaseEngine.cpp

@@ -94,6 +94,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout DynamicEQAudioProcessor::cre
     addChoice ("phase_mode", "Phase Mode", { "Minimum Phase", "Linear Phase" }, 0);
     addBool ("bypass", "Bypass", false);
 
+    addBool ("comp_enabled", "Compressor Enabled", false);
+    addChoice ("comp_mode", "Compressor Mode", getCompressorModeNames(), 0);
+    addChoice ("comp_detector", "Compressor Detector", { "Peak", "RMS" }, 0);
+    addFloat ("comp_threshold", "Compressor Threshold", { -60.0f, 0.0f, 0.01f }, -18.0f, "dB");
+    addFloat ("comp_ratio", "Compressor Ratio", { 1.0f, 20.0f, 0.01f }, 3.0f, ":1");
+    addFloat ("comp_attack", "Compressor Attack", attackRange, 10.0f, "ms");
+    addFloat ("comp_release", "Compressor Release", releaseRange, 110.0f, "ms");
+    addFloat ("comp_knee", "Compressor Knee", { 0.0f, 24.0f, 0.01f }, 8.0f, "dB");
+    addFloat ("comp_makeup", "Compressor Makeup", { 0.0f, 24.0f, 0.01f }, 0.0f, "dB");
+    addFloat ("comp_mix", "Compressor Mix", { 0.0f, 100.0f, 0.01f }, 100.0f, "%");
+    addBool ("comp_auto_makeup", "Compressor Auto Makeup", false);
+    addBool ("comp_color_enabled", "Analog Color Enabled", false);
+    addChoice ("comp_color_type", "Analog Color Type", getAnalogColorTypeNames(), 0);
+    addFloat ("comp_color_amount", "Analog Color Amount", { 0.0f, 100.0f, 0.01f }, 30.0f, "%");
+
     return layout;
 }
 
@@ -126,6 +141,21 @@ void DynamicEQAudioProcessor::cacheParameterPointers()
         p.attack = get (prefix + "attack");
         p.release = get (prefix + "release");
     }
+
+    compressorPointers.enabled = get ("comp_enabled");
+    compressorPointers.mode = get ("comp_mode");
+    compressorPointers.detector = get ("comp_detector");
+    compressorPointers.threshold = get ("comp_threshold");
+    compressorPointers.ratio = get ("comp_ratio");
+    compressorPointers.attack = get ("comp_attack");
+    compressorPointers.release = get ("comp_release");
+    compressorPointers.knee = get ("comp_knee");
+    compressorPointers.makeup = get ("comp_makeup");
+    compressorPointers.mix = get ("comp_mix");
+    compressorPointers.autoMakeup = get ("comp_auto_makeup");
+    compressorPointers.colorEnabled = get ("comp_color_enabled");
+    compressorPointers.colorType = get ("comp_color_type");
+    compressorPointers.colorAmount = get ("comp_color_amount");
 }
 
 juce::String DynamicEQAudioProcessor::getBandParamID (int band, const juce::String& parameterName) const
@@ -200,11 +230,76 @@ float DynamicEQAudioProcessor::getBandGainReduction (int band) const
     return eq.getBandGainReduction (band);
 }
 
+CompressorSettings DynamicEQAudioProcessor::getCompressorSettings() const
+{
+    CompressorSettings settings;
+    const auto& p = compressorPointers;
+
+    if (p.enabled == nullptr)
+        return settings;
+
+    settings.enabled = p.enabled->load() > 0.5f;
+    settings.mode = static_cast<CompressorMode> (juce::jlimit (0, kNumCompressorModes - 1,
+                                                              (int) std::lround (p.mode->load())));
+    settings.detector = static_cast<CompressorDetector> (juce::jlimit (0, 1,
+                                                                      (int) std::lround (p.detector->load())));
+    settings.thresholdDb = p.threshold->load();
+    settings.ratio = p.ratio->load();
+    settings.attackMs = p.attack->load();
+    settings.releaseMs = p.release->load();
+    settings.kneeDb = p.knee->load();
+    settings.makeupDb = p.makeup->load();
+    settings.mixPercent = p.mix->load();
+    settings.autoMakeup = p.autoMakeup->load() > 0.5f;
+    settings.colorEnabled = p.colorEnabled->load() > 0.5f;
+    settings.colorType = static_cast<AnalogColorType> (juce::jlimit (0, kNumAnalogColorTypes - 1,
+                                                                    (int) std::lround (p.colorType->load())));
+    settings.colorAmount = juce::jlimit (0.0f, 1.0f, p.colorAmount->load() * 0.01f);
+
+    return settings;
+}
+
+void DynamicEQAudioProcessor::applyCompressorModeDefaults (int modeIndex)
+{
+    const auto mode = static_cast<CompressorMode> (juce::jlimit (0, kNumCompressorModes - 1, modeIndex));
+    const auto profile = getCompressorModeProfile (mode);
+
+    auto setValue = [this] (const juce::String& id, float value)
+    {
+        if (auto* parameter = parameters.getParameter (id))
+        {
+            parameter->beginChangeGesture();
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+            parameter->endChangeGesture();
+        }
+    };
+
+    setValue ("comp_mode", (float) mode);
+    setValue ("comp_threshold", profile.defaultThresholdDb);
+    setValue ("comp_ratio", profile.defaultRatio);
+    setValue ("comp_attack", profile.defaultAttackMs);
+    setValue ("comp_release", profile.defaultReleaseMs);
+    setValue ("comp_knee", profile.defaultKneeDb);
+    setValue ("comp_color_type", (float) profile.defaultColorType);
+    setValue ("comp_color_amount", profile.defaultColorAmount * 100.0f);
+}
+
+float DynamicEQAudioProcessor::getCompressorGainReduction() const
+{
+    return compressor.getGainReductionDb();
+}
+
+float DynamicEQAudioProcessor::getCompressorInputLevelDb() const
+{
+    return compressor.getInputLevelDb();
+}
+
 void DynamicEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
 
     eq.prepare (sampleRate, samplesPerBlock);
+    compressor.prepare (sampleRate, samplesPerBlock);
     inputAnalyzer.prepare (sampleRate);
     outputAnalyzer.prepare (sampleRate);
 
@@ -290,6 +385,9 @@ void DynamicEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
 
     updateBandSettingsFromParameters();
     eq.process (buffer, linear);
+
+    compressor.setSettings (getCompressorSettings());
+    compressor.process (buffer);
 
     const auto targetGain = juce::Decibels::decibelsToGain (outputGainParameter->load());
     const auto targetMix = juce::jlimit (0.0f, 1.0f, mixParameter->load() * 0.01f);

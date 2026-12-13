@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "gui/BandControlPanel.h"
+#include "gui/CompressorPanel.h"
 #include "gui/EQCurveComponent.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -19,11 +20,19 @@ public:
 private:
     void timerCallback() override;
     void configureHeaderControls();
+    void configureTabs();
+    void setActiveTab (bool showCompressorTab);
 
     DynamicEQAudioProcessor& processor;
 
     EQCurveComponent curve;
     BandControlPanel bandPanel;
+    CompressorPanel compressorPanel;
+
+    juce::TextButton eqTabButton { "EQ" };
+    juce::TextButton compressorTabButton { "COMPRESSOR" };
+
+    bool showCompressor = false;
 
     juce::Label titleLabel;
     juce::Label subtitleLabel;

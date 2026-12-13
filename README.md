@@ -1,14 +1,16 @@
 # DynaEQ
 
-Equalitzador multibanda dinàmic per a Windows i Linux, inspirat en els EQ
-moderns tipus FabFilter Pro-Q. **No està afiliat a FabFilter** i no copia la
-seva marca ni la seva interfície.
+Equalitzador multibanda dinàmic i compressor per a Windows i Linux, inspirat
+en els processadors moderns tipus FabFilter Pro-Q i iZotope Neutron. **No està
+afiliat a FabFilter ni a iZotope** i no copia la seva marca ni la seva
+interfície.
 
 ## Estat
 
-Aquesta primera versió inclou:
+Aquesta versió inclou:
 
-- 24 bandes.
+- Interfície amb pestanyes **EQ** i **COMPRESSOR**.
+- 24 bandes d'equalització.
 - Tipus de filtre: campana, low shelf, high shelf, low cut, high cut, notch i
   band-pass.
 - Processament estèreo i mid/side per banda.
@@ -16,6 +18,7 @@ Aquesta primera versió inclou:
 - Analitzador d'espectre d'entrada i sortida.
 - Corba interactiva: arrossegar nodes, doble clic per afegir una banda, roda per
   canviar la Q.
+- Compressor amb modes per instrument, detecció Peak/RMS i color analògic.
 - Presets/estat del plugin via `AudioProcessorValueTreeState`.
 - Format VST3 + aplicació Standalone per provar.
 - Mode de fase mínima i mode de fase lineal (FIR amb latència compensada).
@@ -133,12 +136,53 @@ Com interactuar-hi:
 El mode dinàmic només s'aplica a filtres de guany (bell, low shelf i high
 shelf), igual que als EQ dinàmics habituals.
 
+## Pestanya COMPRESSOR
+
+El compressor processa la sortida de l'EQ i té el seu propi mix, de manera que
+pots combinar equalització i compressió en sèrie dins del mateix plugin.
+
+### Modes per instrument
+
+Cada mode ajusta el caràcter del compressor (filtre HPF del detector,
+velocitat d'atac/release, knee i release program-dependent):
+
+- **Vocal:** detector a 100 Hz, atac i release mitjans, knee suau.
+- **Drums:** atac i release ràpids, més èmfasi en els transitoris.
+- **Percussion:** atac molt ràpid i release curt.
+- **Bass:** atac i release més lents, knee ampli, cos a greus.
+- **Guitar:** equilibri de mitjans amb knee suau.
+- **Keys:** release llarg i compressor suau.
+- **Bus:** ratio baix i balística lenta per "enganxar" el bus.
+- **Master:** el mode més suau i lent, pensat per masterització.
+
+En canviar de mode es carreguen uns valors inicials recomanats de llindar,
+ratio, atac, release i knee. Després pots ajustar-los lliurement.
+
+### Color analògic
+
+- **Tape:** saturació suau amb suavitzat d'aguts.
+- **Tube:** saturació asimètrica amb harmònics parells i eliminació de DC.
+- **Transformer:** saturació i èmfasi de baixos-mitjans.
+
+La quantitat és ajustable de 0 a 100 %. A 0 % el color és transparent. El color
+funciona encara que el compressor estigui apagat, perquè és un mòdul
+independent.
+
+### Visualització
+
+- **Corba de transferència:** mostra la relació entrada/sortida segons el
+  llindar, el ratio i el knee.
+- **Punt live:** indica el nivell d'entrada i la sortida actual.
+- **Medidor GR:** barra vertical amb la reducció de guany instantània.
+- El header mostra `COMP GR` quan ets a la pestanya del compressor.
+
 També pots executar l'aplicació Standalone que genera el build.
 
 ## Tests
 
 Hi ha un test offline del nucli DSP (sense DAW ni dispositiu d'àudio). Verifica
-el guany del filtre, el processament M/S, el mode dinàmic i la latència i el
+el guany del filtre, el processament M/S, el mode dinàmic, el compressor (per
+sobre i per sota del llindar, i els modes), el color analògic i la latència i el
 guany del mode de fase lineal:
 
 ```bash
