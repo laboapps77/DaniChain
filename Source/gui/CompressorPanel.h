@@ -5,14 +5,14 @@
 
 #include <memory>
 
-class DynamicEQAudioProcessor;
+class DaniChainAudioProcessor;
 
 // Draws the compressor transfer curve and a live input/output/GR readout.
 class CompressorCurveComponent final : public juce::Component,
                                        private juce::Timer
 {
 public:
-    explicit CompressorCurveComponent (DynamicEQAudioProcessor& processorToUse);
+    explicit CompressorCurveComponent (DaniChainAudioProcessor& processorToUse);
 
     void paint (juce::Graphics& g) override;
 
@@ -22,13 +22,13 @@ private:
     float decibelsToX (float decibels) const;
     float decibelsToY (float decibels) const;
 
-    DynamicEQAudioProcessor& processor;
+    DaniChainAudioProcessor& processor;
 };
 
 class CompressorPanel final : public juce::Component
 {
 public:
-    explicit CompressorPanel (DynamicEQAudioProcessor& processorToUse);
+    explicit CompressorPanel (DaniChainAudioProcessor& processorToUse);
 
     void paint (juce::Graphics& g) override;
     void resized() override;
@@ -40,7 +40,7 @@ private:
                         const juce::String& suffix);
     void updateControlStates();
 
-    DynamicEQAudioProcessor& processor;
+    DaniChainAudioProcessor& processor;
 
     CompressorCurveComponent curve;
 

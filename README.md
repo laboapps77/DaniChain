@@ -1,4 +1,4 @@
-# DynaEQ
+# DaniChain
 
 Equalitzador multibanda dinàmic i compressor per a Windows i Linux, inspirat
 en els processadors moderns tipus FabFilter Pro-Q i iZotope Neutron. **No està
@@ -93,16 +93,16 @@ El VST3 es copia automàticament gràcies a `COPY_PLUGIN_AFTER_BUILD`:
 
 - **Windows:** a `%LOCALAPPDATA%\Programs\Common\VST3` (no calen permisos
   d'administrador). Si el teu DAW busca en una altra carpeta, passa
-  `-DDYNAEQ_VST3_COPY_DIR="D:/la/teva/carpeta/VST3"` en configurar.
+  `-DDANICHAIN_VST3_COPY_DIR="D:/la/teva/carpeta/VST3"` en configurar.
 - **Linux:** a `~/.vst3`.
 
 També trobaràs el plugin dins de `build/` (o `build-vs/`) a
-`DynaEQ_artefacts/Release/VST3/DynaEQ.vst3`.
+`DaniChain_artefacts/Release/VST3/DaniChain.vst3`.
 
 ## Provar
 
 1. Obre el DAW i escaneja la carpeta VST3.
-2. Carrega **DynaEQ** en una pista.
+2. Carrega **DaniChain** en una pista.
 3. Fes doble clic a la corba per afegir bandes.
 4. Activa **DYNAMIC** a la banda seleccionada i ajusta llindar/rang.
 
@@ -186,9 +186,9 @@ sobre i per sota del llindar, i els modes), el color analògic i la latència i 
 guany del mode de fase lineal:
 
 ```bash
-cmake -S . -B build -DDYNAEQ_BUILD_TESTS=ON
-cmake --build build --config Release --target DynaEQSelfTest
-./build/DynaEQ_artefacts/Release/DynaEQSelfTest      # Windows: ...\Release\DynaEQSelfTest.exe
+cmake -S . -B build -DDANICHAIN_BUILD_TESTS=ON
+cmake --build build --config Release --target DaniChainSelfTest
+./build/DaniChain_artefacts/Release/DaniChainSelfTest      # Windows: ...\Release\DaniChainSelfTest.exe
 ```
 
 El test retorna codi 0 si tot passa.

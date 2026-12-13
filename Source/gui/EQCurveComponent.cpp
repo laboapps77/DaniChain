@@ -27,7 +27,7 @@ constexpr float dynamicPanelHeight = dynamicPanelPadding * 2.0f
                                       + dynamicPanelGap;
 }
 
-EQCurveComponent::EQCurveComponent (DynamicEQAudioProcessor& processorToUse)
+EQCurveComponent::EQCurveComponent (DaniChainAudioProcessor& processorToUse)
     : processor (processorToUse)
 {
     setOpaque (true);

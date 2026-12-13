@@ -7,12 +7,12 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-class DynamicEQAudioProcessorEditor final : public juce::AudioProcessorEditor,
+class DaniChainAudioProcessorEditor final : public juce::AudioProcessorEditor,
                                             private juce::Timer
 {
 public:
-    explicit DynamicEQAudioProcessorEditor (DynamicEQAudioProcessor& processorToUse);
-    ~DynamicEQAudioProcessorEditor() override;
+    explicit DaniChainAudioProcessorEditor (DaniChainAudioProcessor& processorToUse);
+    ~DaniChainAudioProcessorEditor() override;
 
     void paint (juce::Graphics& g) override;
     void resized() override;
@@ -23,7 +23,7 @@ private:
     void configureTabs();
     void setActiveTab (bool showCompressorTab);
 
-    DynamicEQAudioProcessor& processor;
+    DaniChainAudioProcessor& processor;
 
     EQCurveComponent curve;
     BandControlPanel bandPanel;
@@ -60,5 +60,5 @@ private:
     std::unique_ptr<SliderAttachment> outputGainAttachment;
     std::unique_ptr<SliderAttachment> mixAttachment;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DynamicEQAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaniChainAudioProcessorEditor)
 };

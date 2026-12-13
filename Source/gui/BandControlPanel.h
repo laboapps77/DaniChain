@@ -5,13 +5,13 @@
 
 #include <memory>
 
-class DynamicEQAudioProcessor;
+class DaniChainAudioProcessor;
 
 class BandControlPanel final : public juce::Component,
                                private juce::Timer
 {
 public:
-    explicit BandControlPanel (DynamicEQAudioProcessor& processorToUse);
+    explicit BandControlPanel (DaniChainAudioProcessor& processorToUse);
 
     void setBand (int band);
     int getBand() const noexcept { return currentBand; }
@@ -28,7 +28,7 @@ private:
     void rebuildAttachments();
     void updateControlStates();
 
-    DynamicEQAudioProcessor& processor;
+    DaniChainAudioProcessor& processor;
     int currentBand = 0;
 
     juce::Label bandLabel;

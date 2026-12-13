@@ -14,19 +14,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake --preset windows-release -DDYNAEQ_BUILD_TESTS=ON
+        run: cmake --preset windows-release -DDANICHAIN_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build --preset windows-release
 
       - name: Run DSP self-test
-        run: build/windows-release/DynaEQSelfTest_artefacts/Release/DynaEQSelfTest.exe
+        run: build/windows-release/DaniChainSelfTest_artefacts/Release/DaniChainSelfTest.exe
 
       - name: Upload VST3
         uses: actions/upload-artifact@v4
         with:
-          name: DynaEQ-windows-vst3
-          path: build/windows-release/DynaEQ_artefacts/Release/VST3/DynaEQ.vst3
+          name: DaniChain-windows-vst3
+          path: build/windows-release/DaniChain_artefacts/Release/VST3/DaniChain.vst3
           if-no-files-found: error
 
   linux:
@@ -47,17 +47,17 @@ jobs:
             libfreetype6-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev
 
       - name: Configure
-        run: cmake --preset linux-release -DDYNAEQ_BUILD_TESTS=ON
+        run: cmake --preset linux-release -DDANICHAIN_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build --preset linux-release --parallel
 
       - name: Run DSP self-test
-        run: build/linux-release/DynaEQSelfTest_artefacts/Release/DynaEQSelfTest
+        run: build/linux-release/DaniChainSelfTest_artefacts/Release/DaniChainSelfTest
 
       - name: Upload VST3
         uses: actions/upload-artifact@v4
         with:
-          name: DynaEQ-linux-vst3
-          path: build/linux-release/DynaEQ_artefacts/Release/VST3/DynaEQ.vst3
+          name: DaniChain-linux-vst3
+          path: build/linux-release/DaniChain_artefacts/Release/VST3/DaniChain.vst3
           if-no-files-found: error

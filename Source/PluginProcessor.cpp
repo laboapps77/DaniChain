@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-DynamicEQAudioProcessor::DynamicEQAudioProcessor()
+DaniChainAudioProcessor::DaniChainAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
@@ -12,9 +12,9 @@ DynamicEQAudioProcessor::DynamicEQAudioProcessor()
     cacheParameterPointers();
 }
 
-DynamicEQAudioProcessor::~DynamicEQAudioProcessor() = default;
+DaniChainAudioProcessor::~DaniChainAudioProcessor() = default;
 
-juce::AudioProcessorValueTreeState::ParameterLayout DynamicEQAudioProcessor::createParameterLayout()
+juce::AudioProcessorValueTreeState::ParameterLayout DaniChainAudioProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
@@ -112,7 +112,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DynamicEQAudioProcessor::cre
     return layout;
 }
 
-void DynamicEQAudioProcessor::cacheParameterPointers()
+void DaniChainAudioProcessor::cacheParameterPointers()
 {
     auto get = [this] (const juce::String& id)
     {
@@ -158,12 +158,12 @@ void DynamicEQAudioProcessor::cacheParameterPointers()
     compressorPointers.colorAmount = get ("comp_color_amount");
 }
 
-juce::String DynamicEQAudioProcessor::getBandParamID (int band, const juce::String& parameterName) const
+juce::String DaniChainAudioProcessor::getBandParamID (int band, const juce::String& parameterName) const
 {
     return "b" + juce::String (band + 1) + "_" + parameterName;
 }
 
-BandSettings DynamicEQAudioProcessor::getBandSettings (int band) const
+BandSettings DaniChainAudioProcessor::getBandSettings (int band) const
 {
     if (! juce::isPositiveAndBelow (band, kNumBands))
         return {};
@@ -188,31 +188,31 @@ BandSettings DynamicEQAudioProcessor::getBandSettings (int band) const
     return settings;
 }
 
-void DynamicEQAudioProcessor::setBandParameterValue (int band, const juce::String& parameterName, float realValue)
+void DaniChainAudioProcessor::setBandParameterValue (int band, const juce::String& parameterName, float realValue)
 {
     if (auto* parameter = parameters.getParameter (getBandParamID (band, parameterName)))
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (realValue));
 }
 
-void DynamicEQAudioProcessor::beginBandParameterGesture (int band, const juce::String& parameterName)
+void DaniChainAudioProcessor::beginBandParameterGesture (int band, const juce::String& parameterName)
 {
     if (auto* parameter = parameters.getParameter (getBandParamID (band, parameterName)))
         parameter->beginChangeGesture();
 }
 
-void DynamicEQAudioProcessor::endBandParameterGesture (int band, const juce::String& parameterName)
+void DaniChainAudioProcessor::endBandParameterGesture (int band, const juce::String& parameterName)
 {
     if (auto* parameter = parameters.getParameter (getBandParamID (band, parameterName)))
         parameter->endChangeGesture();
 }
 
-void DynamicEQAudioProcessor::updateBandSettingsFromParameters()
+void DaniChainAudioProcessor::updateBandSettingsFromParameters()
 {
     for (int band = 0; band < kNumBands; ++band)
         eq.setBandSettings (band, getBandSettings (band));
 }
 
-void DynamicEQAudioProcessor::getSpectrum (bool output, float* destination, int destinationSize) const
+void DaniChainAudioProcessor::getSpectrum (bool output, float* destination, int destinationSize) const
 {
     if (output)
         outputAnalyzer.getMagnitudes (destination, destinationSize);
@@ -220,17 +220,17 @@ void DynamicEQAudioProcessor::getSpectrum (bool output, float* destination, int 
         inputAnalyzer.getMagnitudes (destination, destinationSize);
 }
 
-float DynamicEQAudioProcessor::getBandDynamicGain (int band) const
+float DaniChainAudioProcessor::getBandDynamicGain (int band) const
 {
     return eq.getBandDynamicGain (band);
 }
 
-float DynamicEQAudioProcessor::getBandGainReduction (int band) const
+float DaniChainAudioProcessor::getBandGainReduction (int band) const
 {
     return eq.getBandGainReduction (band);
 }
 
-CompressorSettings DynamicEQAudioProcessor::getCompressorSettings() const
+CompressorSettings DaniChainAudioProcessor::getCompressorSettings() const
 {
     CompressorSettings settings;
     const auto& p = compressorPointers;
@@ -259,7 +259,7 @@ CompressorSettings DynamicEQAudioProcessor::getCompressorSettings() const
     return settings;
 }
 
-void DynamicEQAudioProcessor::applyCompressorModeDefaults (int modeIndex)
+void DaniChainAudioProcessor::applyCompressorModeDefaults (int modeIndex)
 {
     const auto mode = static_cast<CompressorMode> (juce::jlimit (0, kNumCompressorModes - 1, modeIndex));
     const auto profile = getCompressorModeProfile (mode);
@@ -284,17 +284,17 @@ void DynamicEQAudioProcessor::applyCompressorModeDefaults (int modeIndex)
     setValue ("comp_color_amount", profile.defaultColorAmount * 100.0f);
 }
 
-float DynamicEQAudioProcessor::getCompressorGainReduction() const
+float DaniChainAudioProcessor::getCompressorGainReduction() const
 {
     return compressor.getGainReductionDb();
 }
 
-float DynamicEQAudioProcessor::getCompressorInputLevelDb() const
+float DaniChainAudioProcessor::getCompressorInputLevelDb() const
 {
     return compressor.getInputLevelDb();
 }
 
-void DynamicEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void DaniChainAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
 
@@ -321,11 +321,11 @@ void DynamicEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     wasLinearPhase = linear;
 }
 
-void DynamicEQAudioProcessor::releaseResources()
+void DaniChainAudioProcessor::releaseResources()
 {
 }
 
-bool DynamicEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool DaniChainAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto outputSet = layouts.getMainOutputChannelSet();
 
@@ -339,7 +339,7 @@ bool DynamicEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
     return true;
 }
 
-void DynamicEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+void DaniChainAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     juce::ignoreUnused (midiMessages);
     juce::ScopedNoDenormals noDenormals;
@@ -424,68 +424,68 @@ void DynamicEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     outputAnalyzer.pushBlock (buffer);
 }
 
-juce::AudioProcessorEditor* DynamicEQAudioProcessor::createEditor()
+juce::AudioProcessorEditor* DaniChainAudioProcessor::createEditor()
 {
-    return new DynamicEQAudioProcessorEditor (*this);
+    return new DaniChainAudioProcessorEditor (*this);
 }
 
-bool DynamicEQAudioProcessor::hasEditor() const
+bool DaniChainAudioProcessor::hasEditor() const
 {
     return true;
 }
 
-const juce::String DynamicEQAudioProcessor::getName() const
+const juce::String DaniChainAudioProcessor::getName() const
 {
     return JucePlugin_Name;
 }
 
-bool DynamicEQAudioProcessor::acceptsMidi() const
+bool DaniChainAudioProcessor::acceptsMidi() const
 {
     return false;
 }
 
-bool DynamicEQAudioProcessor::producesMidi() const
+bool DaniChainAudioProcessor::producesMidi() const
 {
     return false;
 }
 
-bool DynamicEQAudioProcessor::isMidiEffect() const
+bool DaniChainAudioProcessor::isMidiEffect() const
 {
     return false;
 }
 
-double DynamicEQAudioProcessor::getTailLengthSeconds() const
+double DaniChainAudioProcessor::getTailLengthSeconds() const
 {
     return 0.0;
 }
 
-int DynamicEQAudioProcessor::getNumPrograms()
+int DaniChainAudioProcessor::getNumPrograms()
 {
     return 1;
 }
 
-int DynamicEQAudioProcessor::getCurrentProgram()
+int DaniChainAudioProcessor::getCurrentProgram()
 {
     return 0;
 }
 
-void DynamicEQAudioProcessor::setCurrentProgram (int index)
+void DaniChainAudioProcessor::setCurrentProgram (int index)
 {
     juce::ignoreUnused (index);
 }
 
-const juce::String DynamicEQAudioProcessor::getProgramName (int index)
+const juce::String DaniChainAudioProcessor::getProgramName (int index)
 {
     juce::ignoreUnused (index);
     return {};
 }
 
-void DynamicEQAudioProcessor::changeProgramName (int index, const juce::String& newName)
+void DaniChainAudioProcessor::changeProgramName (int index, const juce::String& newName)
 {
     juce::ignoreUnused (index, newName);
 }
 
-void DynamicEQAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+void DaniChainAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = parameters.copyState();
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
@@ -494,7 +494,7 @@ void DynamicEQAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
         copyXmlToBinary (*xml, destData);
 }
 
-void DynamicEQAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void DaniChainAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
 
@@ -504,5 +504,5 @@ void DynamicEQAudioProcessor::setStateInformation (const void* data, int sizeInB
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new DynamicEQAudioProcessor();
+    return new DaniChainAudioProcessor();
 }

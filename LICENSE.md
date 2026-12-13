@@ -1,6 +1,6 @@
 # Llicència
 
-DynaEQ es distribueix sota la llicència **GNU Affero General Public License
+DaniChain es distribueix sota la llicència **GNU Affero General Public License
 v3.0 o posterior (AGPL-3.0-or-later)**.
 
 El text complet de la llicència es troba al fitxer [`LICENSE.txt`](LICENSE.txt)

@@ -12,7 +12,7 @@ juce::Colour textColour { 0xff9aa6b6 };
 juce::Colour accentColour { 0xff6ee7f9 };
 }
 
-BandControlPanel::BandControlPanel (DynamicEQAudioProcessor& processorToUse)
+BandControlPanel::BandControlPanel (DaniChainAudioProcessor& processorToUse)
     : processor (processorToUse)
 {
     setOpaque (false);

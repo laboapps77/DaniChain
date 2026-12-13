@@ -10,11 +10,11 @@
 #include <array>
 #include <atomic>
 
-class DynamicEQAudioProcessor final : public juce::AudioProcessor
+class DaniChainAudioProcessor final : public juce::AudioProcessor
 {
 public:
-    DynamicEQAudioProcessor();
-    ~DynamicEQAudioProcessor() override;
+    DaniChainAudioProcessor();
+    ~DaniChainAudioProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -119,5 +119,5 @@ private:
     double currentSampleRate = 44100.0;
     bool wasLinearPhase = false;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DynamicEQAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaniChainAudioProcessor)
 };

@@ -13,7 +13,7 @@ const juce::Colour cutColour { 0xffffb86b };
 const juce::Colour boostColour { 0xff5ee6a8 };
 }
 
-DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProcessor& processorToUse)
+DaniChainAudioProcessorEditor::DaniChainAudioProcessorEditor (DaniChainAudioProcessor& processorToUse)
     : AudioProcessorEditor (&processorToUse),
       processor (processorToUse),
       curve (processorToUse),
@@ -52,15 +52,15 @@ DynamicEQAudioProcessorEditor::DynamicEQAudioProcessorEditor (DynamicEQAudioProc
     startTimerHz (24);
 }
 
-DynamicEQAudioProcessorEditor::~DynamicEQAudioProcessorEditor()
+DaniChainAudioProcessorEditor::~DaniChainAudioProcessorEditor()
 {
     stopTimer();
     setLookAndFeel (nullptr);
 }
 
-void DynamicEQAudioProcessorEditor::configureHeaderControls()
+void DaniChainAudioProcessorEditor::configureHeaderControls()
 {
-    titleLabel.setText ("DynaEQ", juce::dontSendNotification);
+    titleLabel.setText ("DaniChain", juce::dontSendNotification);
     titleLabel.setFont (juce::Font (juce::FontOptions (26.0f, juce::Font::bold)));
     titleLabel.setColour (juce::Label::textColourId, juce::Colours::white);
     titleLabel.setJustificationType (juce::Justification::centredLeft);
@@ -122,7 +122,7 @@ void DynamicEQAudioProcessorEditor::configureHeaderControls()
     addAndMakeVisible (gainReductionLabel);
 }
 
-void DynamicEQAudioProcessorEditor::configureTabs()
+void DaniChainAudioProcessorEditor::configureTabs()
 {
     auto setup = [] (juce::TextButton& button, const juce::String& text)
     {
@@ -144,7 +144,7 @@ void DynamicEQAudioProcessorEditor::configureTabs()
     addAndMakeVisible (compressorTabButton);
 }
 
-void DynamicEQAudioProcessorEditor::setActiveTab (bool showCompressorTab)
+void DaniChainAudioProcessorEditor::setActiveTab (bool showCompressorTab)
 {
     showCompressor = showCompressorTab;
 
@@ -159,7 +159,7 @@ void DynamicEQAudioProcessorEditor::setActiveTab (bool showCompressorTab)
     repaint();
 }
 
-void DynamicEQAudioProcessorEditor::paint (juce::Graphics& g)
+void DaniChainAudioProcessorEditor::paint (juce::Graphics& g)
 {
     juce::ColourGradient gradient (juce::Colour (0xff10141b), 0.0f, 0.0f,
                                    appBackground, 0.0f, (float) getHeight(), false);
@@ -189,7 +189,7 @@ void DynamicEQAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawRoundedRectangle (tabBar.reduced (0.5f), 8.0f, 1.0f);
 }
 
-void DynamicEQAudioProcessorEditor::resized()
+void DaniChainAudioProcessorEditor::resized()
 {
     auto bounds = getLocalBounds().reduced (14);
 
@@ -241,7 +241,7 @@ void DynamicEQAudioProcessorEditor::resized()
     compressorPanel.setBounds (bounds);
 }
 
-void DynamicEQAudioProcessorEditor::timerCallback()
+void DaniChainAudioProcessorEditor::timerCallback()
 {
     if (showCompressor)
     {

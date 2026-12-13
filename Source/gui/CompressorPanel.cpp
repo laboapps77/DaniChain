@@ -17,7 +17,7 @@ const juce::Colour cutColour { 0xffffb86b };
 }
 
 //==============================================================================
-CompressorCurveComponent::CompressorCurveComponent (DynamicEQAudioProcessor& processorToUse)
+CompressorCurveComponent::CompressorCurveComponent (DaniChainAudioProcessor& processorToUse)
     : processor (processorToUse)
 {
     setOpaque (false);
@@ -194,7 +194,7 @@ void CompressorCurveComponent::paint (juce::Graphics& g)
 }
 
 //==============================================================================
-CompressorPanel::CompressorPanel (DynamicEQAudioProcessor& processorToUse)
+CompressorPanel::CompressorPanel (DaniChainAudioProcessor& processorToUse)
     : processor (processorToUse),
       curve (processorToUse)
 {

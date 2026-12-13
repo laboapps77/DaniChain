@@ -1,5 +1,5 @@
-// Offline self-test for the DynaEQ DSP core. It does not need a host or an
-// audio device: build with -DDYNAEQ_BUILD_TESTS=ON and run DynaEQSelfTest.
+// Offline self-test for the DaniChain DSP core. It does not need a host or an
+// audio device: build with -DDANICHAIN_BUILD_TESTS=ON and run DaniChainSelfTest.
 
 #include "dsp/AnalogColor.h"
 #include "dsp/Compressor.h"
@@ -461,7 +461,7 @@ void testLinearPhaseImpulseSymmetry()
 
 int main()
 {
-    std::printf ("DynaEQ DSP self-test\n\n");
+    std::printf ("DaniChain DSP self-test\n\n");
 
     testMinimumPhaseGain();
     testMidSide();

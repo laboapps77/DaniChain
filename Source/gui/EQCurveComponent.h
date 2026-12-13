@@ -8,13 +8,13 @@
 #include <functional>
 #include <vector>
 
-class DynamicEQAudioProcessor;
+class DaniChainAudioProcessor;
 
 class EQCurveComponent final : public juce::Component,
                                private juce::Timer
 {
 public:
-    explicit EQCurveComponent (DynamicEQAudioProcessor& processorToUse);
+    explicit EQCurveComponent (DaniChainAudioProcessor& processorToUse);
 
     void setSelectedBand (int band);
     int getSelectedBand() const noexcept { return selectedBand; }
@@ -91,7 +91,7 @@ private:
     static constexpr int curvePoints = 512;
     static constexpr int spectrumBins = 1024;
 
-    DynamicEQAudioProcessor& processor;
+    DaniChainAudioProcessor& processor;
     int selectedBand = 0;
     DragMode dragMode = DragMode::none;
     int draggingBand = -1;
