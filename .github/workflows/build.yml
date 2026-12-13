@@ -11,7 +11,7 @@ jobs:
     name: Windows x64
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure
         run: cmake --preset windows-release -DDANICHAIN_BUILD_TESTS=ON
@@ -23,7 +23,7 @@ jobs:
         run: build/windows-release/DaniChainSelfTest_artefacts/Release/DaniChainSelfTest.exe
 
       - name: Upload VST3
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DaniChain-windows-vst3
           path: build/windows-release/DaniChain_artefacts/Release/VST3/DaniChain.vst3
@@ -33,7 +33,7 @@ jobs:
     name: Linux x64
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
@@ -56,7 +56,7 @@ jobs:
         run: build/linux-release/DaniChainSelfTest_artefacts/Release/DaniChainSelfTest
 
       - name: Upload VST3
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DaniChain-linux-vst3
           path: build/linux-release/DaniChain_artefacts/Release/VST3/DaniChain.vst3
