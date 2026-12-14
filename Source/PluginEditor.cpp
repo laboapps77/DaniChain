@@ -43,7 +43,9 @@ DaniChainAudioProcessorEditor::DaniChainAudioProcessorEditor (DaniChainAudioProc
     bandPanel.setBand (curve.getSelectedBand());
 
     configureTabs();
-    setActiveTab (false);
+    setActiveTab ("eq");
+    lastCompressorFirst = processor.isCompressorFirst();
+    updateTabLayout();
 
     setResizable (true, true);
     setResizeLimits (900, 600, 2000, 1400);
@@ -124,39 +126,98 @@ void DaniChainAudioProcessorEditor::configureHeaderControls()
 
 void DaniChainAudioProcessorEditor::configureTabs()
 {
-    auto setup = [] (juce::TextButton& button, const juce::String& text)
+    eqTabButton.onClick = [this] { setActiveTab ("eq"); };
+    compressorTabButton.onClick = [this] { setActiveTab ("compressor"); };
+
+    eqTabButton.onTabDropped = [this] (const juce::String& draggedId)
     {
-        button.setButtonText (text);
-        button.setClickingTogglesState (false);
-        button.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff0d1117));
-        button.setColour (juce::TextButton::buttonOnColourId, accentColour.withAlpha (0.20f));
-        button.setColour (juce::TextButton::textColourOffId, textColour);
-        button.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+        if (draggedId == "compressor")
+            setCompressorFirst (true);
     };
 
-    setup (eqTabButton, "EQ");
-    setup (compressorTabButton, "COMPRESSOR");
-
-    eqTabButton.onClick = [this] { setActiveTab (false); };
-    compressorTabButton.onClick = [this] { setActiveTab (true); };
+    compressorTabButton.onTabDropped = [this] (const juce::String& draggedId)
+    {
+        if (draggedId == "eq")
+            setCompressorFirst (false);
+    };
 
     addAndMakeVisible (eqTabButton);
     addAndMakeVisible (compressorTabButton);
+
+    chainOrderLabel.setText ("Cadena: EQ -> COMPRESSOR  (clica o arrossega per canviar)", juce::dontSendNotification);
+    chainOrderLabel.setFont (juce::Font (juce::FontOptions (11.0f)));
+    chainOrderLabel.setColour (juce::Label::textColourId, textColour);
+    chainOrderLabel.setJustificationType (juce::Justification::centredLeft);
+    chainOrderLabel.setInterceptsMouseClicks (true, false);
+    chainOrderLabel.addMouseListener (this, false);
+    addAndMakeVisible (chainOrderLabel);
 }
 
-void DaniChainAudioProcessorEditor::setActiveTab (bool showCompressorTab)
+void DaniChainAudioProcessorEditor::setActiveTab (const juce::String& tabId)
 {
-    showCompressor = showCompressorTab;
+    activeTab = tabId;
+
+    const auto showCompressorTab = (activeTab == "compressor");
 
     curve.setVisible (! showCompressorTab);
     bandPanel.setVisible (! showCompressorTab);
     compressorPanel.setVisible (showCompressorTab);
 
-    eqTabButton.setToggleState (! showCompressorTab, juce::dontSendNotification);
-    compressorTabButton.setToggleState (showCompressorTab, juce::dontSendNotification);
+    eqTabButton.setActive (! showCompressorTab);
+    compressorTabButton.setActive (showCompressorTab);
 
     resized();
     repaint();
+}
+
+void DaniChainAudioProcessorEditor::setCompressorFirst (bool shouldBeFirst)
+{
+    if (auto* parameter = processor.parameters.getParameter ("chain_order"))
+    {
+        parameter->beginChangeGesture();
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (shouldBeFirst ? 1.0f : 0.0f));
+        parameter->endChangeGesture();
+    }
+
+    updateTabLayout();
+    repaint();
+}
+
+void DaniChainAudioProcessorEditor::updateTabLayout()
+{
+    auto bounds = getLocalBounds().reduced (14);
+    bounds.removeFromTop (82);
+    bounds.removeFromTop (10);
+
+    auto tabs = bounds.removeFromTop (34);
+    const bool compressorFirst = processor.isCompressorFirst();
+
+    auto placeTab = [&tabs] (juce::Component& tab, int width)
+    {
+        tab.setBounds (tabs.removeFromLeft (width).reduced (2, 2));
+        tabs.removeFromLeft (4);
+    };
+
+    if (compressorFirst)
+    {
+        placeTab (compressorTabButton, 140);
+        placeTab (eqTabButton, 96);
+        chainOrderLabel.setText ("Cadena: COMPRESSOR -> EQ  (clica o arrossega per canviar)", juce::dontSendNotification);
+    }
+    else
+    {
+        placeTab (eqTabButton, 96);
+        placeTab (compressorTabButton, 140);
+        chainOrderLabel.setText ("Cadena: EQ -> COMPRESSOR  (clica o arrossega per canviar)", juce::dontSendNotification);
+    }
+
+    chainOrderLabel.setBounds (tabs.reduced (8, 0));
+}
+
+void DaniChainAudioProcessorEditor::mouseUp (const juce::MouseEvent& event)
+{
+    if (event.eventComponent == &chainOrderLabel)
+        setCompressorFirst (! processor.isCompressorFirst());
 }
 
 void DaniChainAudioProcessorEditor::paint (juce::Graphics& g)
@@ -227,9 +288,9 @@ void DaniChainAudioProcessorEditor::resized()
 
     bounds.removeFromTop (10);
 
-    auto tabs = bounds.removeFromTop (34);
-    eqTabButton.setBounds (tabs.removeFromLeft (96).reduced (2, 2));
-    compressorTabButton.setBounds (tabs.removeFromLeft (140).reduced (2, 2));
+    // The 34px row is owned by updateTabLayout() so tab order can change.
+    bounds.removeFromTop (34);
+    updateTabLayout();
 
     bounds.removeFromTop (10);
 
@@ -243,7 +304,15 @@ void DaniChainAudioProcessorEditor::resized()
 
 void DaniChainAudioProcessorEditor::timerCallback()
 {
-    if (showCompressor)
+    const auto compressorFirst = processor.isCompressorFirst();
+    if (compressorFirst != lastCompressorFirst)
+    {
+        lastCompressorFirst = compressorFirst;
+        updateTabLayout();
+        repaint();
+    }
+
+    if (activeTab == "compressor")
     {
         const auto reduction = processor.getCompressorGainReduction();
         const auto active = reduction > 0.05f;

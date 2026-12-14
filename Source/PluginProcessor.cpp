@@ -109,6 +109,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout DaniChainAudioProcessor::cre
     addChoice ("comp_color_type", "Analog Color Type", getAnalogColorTypeNames(), 0);
     addFloat ("comp_color_amount", "Analog Color Amount", { 0.0f, 100.0f, 0.01f }, 30.0f, "%");
 
+    addChoice ("chain_order", "Chain Order", { "EQ -> Compressor", "Compressor -> EQ" }, 0);
+
     return layout;
 }
 
@@ -123,6 +125,7 @@ void DaniChainAudioProcessor::cacheParameterPointers()
     mixParameter = get ("mix");
     phaseModeParameter = get ("phase_mode");
     bypassParameter = get ("bypass");
+    chainOrderParameter = get ("chain_order");
 
     for (int band = 0; band < kNumBands; ++band)
     {
@@ -294,6 +297,11 @@ float DaniChainAudioProcessor::getCompressorInputLevelDb() const
     return compressor.getInputLevelDb();
 }
 
+bool DaniChainAudioProcessor::isCompressorFirst() const
+{
+    return chainOrderParameter != nullptr && chainOrderParameter->load() > 0.5f;
+}
+
 void DaniChainAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
@@ -383,11 +391,21 @@ void DaniChainAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     if (numChannels == 1)
         dryBuffer.copyFrom (1, 0, buffer, 0, 0, numSamples);
 
-    updateBandSettingsFromParameters();
-    eq.process (buffer, linear);
+    const auto compressorFirst = isCompressorFirst();
 
+    updateBandSettingsFromParameters();
     compressor.setSettings (getCompressorSettings());
-    compressor.process (buffer);
+
+    if (compressorFirst)
+    {
+        compressor.process (buffer);
+        eq.process (buffer, linear);
+    }
+    else
+    {
+        eq.process (buffer, linear);
+        compressor.process (buffer);
+    }
 
     const auto targetGain = juce::Decibels::decibelsToGain (outputGainParameter->load());
     const auto targetMix = juce::jlimit (0.0f, 1.0f, mixParameter->load() * 0.01f);

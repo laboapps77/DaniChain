@@ -2,13 +2,16 @@
 
 #include "PluginProcessor.h"
 #include "gui/BandControlPanel.h"
+#include "gui/ChainTabButton.h"
 #include "gui/CompressorPanel.h"
 #include "gui/EQCurveComponent.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 class DaniChainAudioProcessorEditor final : public juce::AudioProcessorEditor,
-                                            private juce::Timer
+                                            private juce::Timer,
+                                            public juce::DragAndDropContainer,
+                                            private juce::MouseListener
 {
 public:
     explicit DaniChainAudioProcessorEditor (DaniChainAudioProcessor& processorToUse);
@@ -21,7 +24,10 @@ private:
     void timerCallback() override;
     void configureHeaderControls();
     void configureTabs();
-    void setActiveTab (bool showCompressorTab);
+    void updateTabLayout();
+    void setActiveTab (const juce::String& tabId);
+    void setCompressorFirst (bool shouldBeFirst);
+    void mouseUp (const juce::MouseEvent& event) override;
 
     DaniChainAudioProcessor& processor;
 
@@ -29,10 +35,13 @@ private:
     BandControlPanel bandPanel;
     CompressorPanel compressorPanel;
 
-    juce::TextButton eqTabButton { "EQ" };
-    juce::TextButton compressorTabButton { "COMPRESSOR" };
+    ChainTabButton eqTabButton { "eq", "EQ" };
+    ChainTabButton compressorTabButton { "compressor", "COMPRESSOR" };
 
-    bool showCompressor = false;
+    juce::Label chainOrderLabel;
+
+    juce::String activeTab { "eq" };
+    bool lastCompressorFirst = false;
 
     juce::Label titleLabel;
     juce::Label subtitleLabel;

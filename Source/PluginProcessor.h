@@ -56,6 +56,9 @@ public:
     float getCompressorGainReduction() const;
     float getCompressorInputLevelDb() const;
 
+    // True when the compressor is placed before the EQ in the chain.
+    bool isCompressorFirst() const;
+
 private:
     struct BandParameterPointers
     {
@@ -102,6 +105,7 @@ private:
     std::atomic<float>* mixParameter = nullptr;
     std::atomic<float>* phaseModeParameter = nullptr;
     std::atomic<float>* bypassParameter = nullptr;
+    std::atomic<float>* chainOrderParameter = nullptr;
 
     static constexpr int dryDelaySamples = LinearPhaseEngine::latency;
 

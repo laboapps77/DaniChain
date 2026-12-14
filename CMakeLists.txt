@@ -64,6 +64,7 @@ target_sources(DaniChain
         Source/gui/EQCurveComponent.cpp
         Source/gui/BandControlPanel.cpp
         Source/gui/CompressorPanel.cpp
+        Source/gui/ChainTabButton.cpp
 )
 
 target_compile_definitions(DaniChain
